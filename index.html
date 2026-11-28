@@ -35,7 +35,10 @@
       function show(page) {
         if (shown) return;
         shown = true;
-        var html = String(page.html).replace(/<head>/i, '<head><script>window.PROFILE_API = ' + JSON.stringify(API) + ';<\/script>');
+        /* QR code, Share, Save Contact and printed links use this GitHub page's own address */
+        var here = location.origin + location.pathname.replace(/index\.html$/i, '');
+        var html = String(page.html).split(API).join(here)
+          .replace(/<head>/i, '<head><script>window.PROFILE_API = ' + JSON.stringify(API) + '; window.PROFILE_PAGE = ' + JSON.stringify(here) + ';<\/script>');
         document.open(); document.write(html); document.close();
         if (page.title) document.title = page.title;
       }
