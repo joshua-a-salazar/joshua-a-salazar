@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Joshua A. Salazar | General Virtual Assistant | Administrative Assistant</title>
+  <meta name="description" content="Joshua A. Salazar – General Virtual Assistant and Administrative Assistant, Angeles City, Pampanga, Philippines.">
+  <meta name="theme-color" content="#1b2a41">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b2a41'/%3E%3Ctext x='32' y='42' font-size='28' font-family='Arial' font-weight='700' text-anchor='middle' fill='%23c9a227'%3EJA%3C/text%3E%3C/svg%3E">
+  <style>
+    html, body { margin: 0; height: 100%; background: #f5f7fa; font-family: Arial, sans-serif; }
+    .boot { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; box-sizing: border-box; color: #1b2a41; }
+    .spin { width: 42px; height: 42px; border-radius: 50%; border: 4px solid #dde3ea; border-top-color: #c9a227; animation: s 0.9s linear infinite; }
+    @keyframes s { to { transform: rotate(360deg); } }
+    .boot p { margin: 0; font-size: 15px; color: #52606d; max-width: 320px; }
+    .boot button { font: inherit; font-weight: 600; padding: 10px 20px; border-radius: 999px; border: 1.5px solid #c9a227; background: #1b2a41; color: #fff; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="boot" id="boot"><div class="spin" aria-hidden="true"></div><p>Loading profile&hellip;</p></div>
+  <script>
+    /* ===== The ONLY line you edit for each profile =====
+       Paste the Apps Script web app link (it ends with /exec) between the quotes. */
+    var API = "https://script.google.com/macros/s/AKfycbwfG2V9jno5breSJrtZ9GQ2BMm_RyGD8HCxmch_xOMhWyCixkX-IprDPADwDiYDwGp-/exec";
+
+    (function () {
+      var KEY = 'profile-page-v1:' + API, t0 = Date.now(), shown = false;
+      function getCache() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+      function setCache(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+      function fail(msg) {
+        if (shown) return;
+        document.getElementById('boot').innerHTML = '<p>' + msg + '</p><button type="button" onclick="location.reload()">Try again</button>';
+      }
+      /* draws the page the sheet produced; the PDF button talks to the same Apps Script link */
+      function show(page) {
+        if (shown) return;
+        shown = true;
+        var html = String(page.html).replace(/<head>/i, '<head><script>window.PROFILE_API = ' + JSON.stringify(API) + ';<\/script>');
+        document.open(); document.write(html); document.close();
+        if (page.title) document.title = page.title;
+      }
+      function load(tries) {
+        return fetch(API + '?action=page', { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .catch(function (err) { if (tries > 1) return load(tries - 1); throw err; });
+      }
+      var cached = getCache();
+      var req = load(2);
+      if (cached && cached.html) show(cached);           /* instant: the copy saved on the last visit */
+      req.then(function (d) {
+        if (d && d.ok && d.html) {
+          var fresh = { html: d.html, title: d.title };
+          var changed = !cached || cached.html !== d.html;
+          setCache(fresh);
+          if (!shown) return show(fresh);
+          /* the sheet changed since the last visit: refresh once if the visitor hasn't started reading */
+          if (changed && Date.now() - t0 < 8000 && (window.pageYOffset || 0) < 60) location.reload();
+        } else {
+          fail(d && d.error === 'empty' ? 'Profile is being updated. Please check back in a few minutes.' : 'The profile is temporarily unavailable. Please try again in a moment.');
+        }
+      }).catch(function () { fail('The profile could not be loaded. Please check your connection and try again.'); });
+    })();
+  </script>
+</body>
+</html>
