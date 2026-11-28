@@ -34,6 +34,12 @@
       /* draws the page the sheet produced; the PDF button talks to the same Apps Script link */
       function show(page) {
         if (shown) return;
+        /* wait until this loader page has finished loading: writing the profile earlier would add it
+           BELOW the "Loading profile..." screen instead of replacing it */
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', function () { show(page); });
+          return;
+        }
         shown = true;
         /* QR code, Share, Save Contact and printed links use this GitHub page's own address */
         var here = location.origin + location.pathname.replace(/index\.html$/i, '');
@@ -47,13 +53,20 @@
           .then(function (r) { return r.json(); })
           .catch(function (err) { if (tries > 1) return load(tries - 1); throw err; });
       }
-      var cached = getCache();
-      var req = load(2);
-      if (cached && cached.html) show(cached);           /* instant: the copy saved on the last visit */
+      var cached = getCache(), shownHtml = '';
+      var req = load(2);                                  /* the newest version, straight from Apps Script */
+      if (cached && cached.html) { shownHtml = cached.html; show(cached); }   /* instant: the copy saved on the last visit */
+      else {
+        /* first visit on this device: the ready-made copy kept in this repository (page.json, refreshed hourly) */
+        fetch('page.json', { cache: 'no-cache' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (snap) { if (snap && snap.html && !shown) { shownHtml = snap.html; show(snap); } })
+          .catch(function () {});
+      }
       req.then(function (d) {
         if (d && d.ok && d.html) {
           var fresh = { html: d.html, title: d.title };
-          var changed = !cached || cached.html !== d.html;
+          var changed = shownHtml !== d.html;
           setCache(fresh);
           if (!shown) return show(fresh);
           /* the sheet changed since the last visit: refresh once if the visitor hasn't started reading */
